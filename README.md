@@ -1,6 +1,6 @@
 # Unsupervised Defect Detection on MVTec AD with a Convolutional (β-)VAE
 
-CS462 Deep Learning final project, Rutgers University. **Authors: [add names — not filled in automatically].**
+CS462 Deep Learning final project, Rutgers University. **Author: Vaishnav Venkat.**
 
 A convolutional autoencoder (AE) and variational autoencoders (VAE, β ∈ {0.1, 1, 4}) are trained **only on
 defect-free images** of each of the 15 [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad)
