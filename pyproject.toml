@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mvtec-vae"
+version = "1.0.0"
+description = "Unsupervised industrial defect detection on MVTec AD with a convolutional (beta-)VAE"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.2,<3", "numpy>=1.26,<3", "Pillow>=10,<13"]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.38,<2"]
+figures = ["matplotlib>=3.8,<4"]
+dev = ["streamlit>=1.38,<2", "matplotlib>=3.8,<4"]
+
+[project.scripts]
+mvtec-vae = "mvtec_vae.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

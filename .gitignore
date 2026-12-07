@@ -1,0 +1,41 @@
+# --- Data (CC BY-NC-SA 4.0; never commit) ---
+archive/
+data/
+
+# --- Checkpoints and run outputs (large; see docs/DATA_AND_CHECKPOINTS.md) ---
+outputs/
+outputs_all/
+runs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+resume.pt
+
+# --- Environments / caches / build ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+
+# --- Secrets / local config ---
+.env
+.env.*
+*.pem
+.streamlit/secrets.toml
+credentials*
+
+# --- OS / editor / stray files ---
+.DS_Store
+.Rhistory
+.vscode/
+.idea/
+*.zip

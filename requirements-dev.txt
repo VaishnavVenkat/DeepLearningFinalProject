@@ -1,0 +1,3 @@
+# Everything: app, figure generation. Tests use only the standard library (unittest).
+-r requirements-app.txt
+matplotlib>=3.8,<4

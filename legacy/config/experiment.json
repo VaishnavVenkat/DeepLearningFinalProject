@@ -1,0 +1,17 @@
+{
+  "dataset": "MVTec AD bottle",
+  "split_manifest": "config/bottle_split_seed42.json",
+  "models": ["ae", "vae_0.1", "vae_1", "vae_4"],
+  "seeds": [0, 1, 2],
+  "training": {
+    "epochs": 200,
+    "batch_size": 16,
+    "learning_rate": 0.001,
+    "warmup_epochs": 20,
+    "patience": 25
+  },
+  "checkpoint_selection": "minimum deterministic normal-validation reconstruction MSE",
+  "image_scoring_rules": ["top1", "mean"],
+  "normal_calibration_quantile": 0.95,
+  "auroc_bootstrap_replicates": 2000
+}

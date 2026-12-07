@@ -1,0 +1,8 @@
+{
+  "name": "quick_25ep",
+  "description": "Preliminary pipeline: one beta=1 VAE (seed 0) per category, up to 25 epochs (reproduces outputs/). Equivalent to the original config/simple_experiment.json.",
+  "models": ["vae_1"],
+  "seeds": [0],
+  "training": {"epochs": 25, "batch_size": 16, "learning_rate": 0.001, "warmup_epochs": 5, "patience": 8},
+  "bootstrap_replicates": 2000
+}
