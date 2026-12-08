@@ -288,17 +288,6 @@ load and that aggregation reproduces the stored summaries exactly.
 * The original slide deck/README contain statements not supported by the data; they are itemised, not corrected, in
   [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md).
 
-## AI-assistance disclosure
-Claude (an AI assistant from Anthropic, used through Claude Code) did a substantial part of the
-implementation and analysis in this repository. This covers the refactor into the `mvtec_vae`
-package, the tests, the post-hoc remediation work (training-protocol fixes, posterior-collapse
-diagnostics, free bits, the exploratory follow-up, threshold and carpet analyses, figures) and
-most of the documentation. The project topic, the research direction and the decision to
-remediate and disclose the issues were set by the author, who ran and reviewed the work.
-
-*[Author to edit: add specifically what you personally did (e.g. original experiments, design
-choices, review) and check this wording against the course's AI policy before submitting.]*
-
 ## References
 
 1. P. Bergmann, M. Fauser, D. Sattlegger, C. Steger. *MVTec AD — A Comprehensive Real-World Dataset for Unsupervised
