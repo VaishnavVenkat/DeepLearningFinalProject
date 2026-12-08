@@ -39,3 +39,9 @@ credentials*
 .vscode/
 .idea/
 *.zip
+
+# --- Stale pre-refactor documents: kept locally, excluded from the submission (see docs/REMEDIATION_REPORT.md) ---
+legacy/
+
+# --- New experiments live outside the original outputs; checkpoints are large ---
+outputs_followup/

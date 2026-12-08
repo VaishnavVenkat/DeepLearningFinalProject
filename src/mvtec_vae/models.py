@@ -19,11 +19,16 @@ _FLAT = _ENCODER_CHANNELS[-1] * _FEATURE_MAP * _FEATURE_MAP
 
 
 class LossComponents(NamedTuple):
-    """Total loss and its two per-image-value-normalised terms."""
+    """Total loss and its per-image-value-normalised terms.
+
+    ``kl`` is always the *raw* KL divergence (used for diagnostics). ``kl_penalty`` is the
+    term actually multiplied by beta; it equals ``kl`` unless free bits is enabled.
+    """
 
     loss: torch.Tensor
     reconstruction: torch.Tensor
     kl: torch.Tensor
+    kl_penalty: torch.Tensor
 
 
 class ConvAutoencoder(nn.Module):
@@ -96,22 +101,35 @@ class ConvAutoencoder(nn.Module):
 
 
 def loss_components(image: torch.Tensor, reconstruction: torch.Tensor, mean: torch.Tensor,
-                    log_variance: Optional[torch.Tensor], effective_beta: float
-                    ) -> LossComponents:
-    """beta-VAE objective, normalised per image value.
+                    log_variance: Optional[torch.Tensor], effective_beta: float,
+                    free_bits: float = 0.0) -> LossComponents:
+    """beta-VAE objective, normalised per image value, with optional free bits.
 
-    ``L = recon + beta_eff * KL`` where ``recon`` is the squared error summed over
-    all 3x128x128 values and ``KL = -1/2 sum(1 + logvar - mu^2 - exp(logvar))`` is
+    ``L = recon + beta_eff * KL_penalty`` where ``recon`` is the squared error summed over
+    all 3x128x128 values and the raw ``KL = -1/2 sum(1 + logvar - mu^2 - exp(logvar))`` is
     summed over the latent dimensions; both are divided by the number of image
     values and averaged over the batch. For the plain AE (``log_variance is None``)
     the KL term is zero.
+
+    Free bits (``free_bits = lambda > 0``, nats per latent dimension): the KL of each
+    latent dimension is first averaged over the minibatch, then replaced by
+    ``max(lambda, KL_j)``, then summed over dimensions. Dimensions whose batch-mean KL is
+    below ``lambda`` therefore receive no KL gradient. ``free_bits = 0`` takes the
+    original code path, so it reproduces the original loss exactly. ``kl`` stays the raw
+    (unadjusted) KL and ``kl_penalty`` is the adjusted one.
     """
+    if free_bits < 0:
+        raise ValueError("free_bits must be >= 0")
     reconstruction_sum = (reconstruction - image).square().flatten(1).sum(1)
-    if log_variance is None:
-        kl_sum = torch.zeros_like(reconstruction_sum)
-    else:
-        kl_sum = -0.5 * (1 + log_variance - mean.square() - log_variance.exp()).sum(1)
     reconstruction_loss = (reconstruction_sum / IMAGE_VALUES).mean()
-    kl_loss = (kl_sum / IMAGE_VALUES).mean()
-    return LossComponents(reconstruction_loss + effective_beta * kl_loss,
-                          reconstruction_loss, kl_loss)
+    if log_variance is None:
+        zero = torch.zeros_like(reconstruction_loss)
+        return LossComponents(reconstruction_loss, reconstruction_loss, zero, zero)
+    per_dim = -0.5 * (1 + log_variance - mean.square() - log_variance.exp())  # [B, latent]
+    kl_loss = (per_dim.sum(1) / IMAGE_VALUES).mean()
+    if free_bits > 0:
+        kl_penalty = per_dim.mean(0).clamp(min=free_bits).sum() / IMAGE_VALUES
+    else:
+        kl_penalty = kl_loss
+    return LossComponents(reconstruction_loss + effective_beta * kl_penalty,
+                          reconstruction_loss, kl_loss, kl_penalty)

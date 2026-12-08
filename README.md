@@ -8,6 +8,13 @@ product categories. At test time an image is flagged as defective when its recon
 high compared with normal images; the per-pixel error map doubles as a coarse defect heatmap. A Streamlit app
 lets you browse test images and inspect the reconstruction, error heatmap, score, threshold and decision.
 
+> **Update after the independent review.** An audit (`docs/INDEPENDENT_REVIEW.md`) found posterior collapse, checkpoints
+> selected during KL warm-up, and non-regenerable original runs. They were addressed in code (seeded init verified,
+> optional post-warm-up selection, optional free bits), diagnosed on all 135 stored VAE runs, and tested in a small
+> **exploratory** follow-up (36 runs). Result: the fixes are correct and tested but **did not improve detection**, and free bits did
+> not reduce collapse. The original 180-run numbers below are unchanged. See [Remediation](#remediation-and-exploratory-follow-up)
+> and [docs/REMEDIATION_REPORT.md](docs/REMEDIATION_REPORT.md).
+
 > **Status in one paragraph.** The full study — 4 models × 3 seeds × 15 categories, up to 200 epochs, **180
 > runs** — and a preliminary 15-run pipeline were completed before this repository was organised; their stored
 > metrics are what is reported below, cross-checked against the raw per-run files. Results are **modest**
@@ -169,16 +176,46 @@ Bold = highest seed-mean for the category (often within one std of the others).
 **What the data support.** (i) β = 4 has the lowest mean AUROC overall and is the lowest model in 9 of 15 categories. (ii) AE, β = 0.1 and β = 1
 differ by ≤ 0.004 in mean AUROC over categories, far less than the per-category seed std (up to 0.15); no significance
 test was run, and no model is consistently best. (iii) Category matters far more than model: with the best model per category, toothbrush, wood,
-hazelnut, tile and bottle reach 0.98, 0.96, 0.94, 0.92 and 0.92, whereas carpet is **below chance (≈0.33–0.40) for every model**, metal nut
+hazelnut, tile and bottle reach 0.98, 0.96, 0.94, 0.92 and 0.92 (the tile VAE results come from **collapsed** models, see below), whereas carpet is **below chance (≈0.33–0.40) for every model**, metal nut
 ≈0.6 and capsule ≈0.65. (iv) The image-level threshold (95th percentile of normal calibration scores) often does *not*
 give ≈5 % false positives on the official test set: in 30 of the 60 (category, model) cells the normal-test FPR exceeds
 5 %, and for leather VAE β = 1 it is 100 % in all three seeds although its AUROC is good (calibration scores are ≈3×
 lower than normal test scores; see the audit, finding F3). Per-defect-type recall, AP, pixel AUROC and bootstrap CIs are
 in the per-run CSVs.
 
+**Caveats on the table above (diagnosed after the review).** Posterior collapse indicators (raw KL < 1 nat at the selected epoch) occur
+in 12/45 β = 4, 6/45 β = 1 and 2/45 β = 0.1 runs, mostly on textures; in 10 β = 4 and 3 β = 1 runs the selected checkpoint predates the end of KL
+warm-up (β_eff < β). The β comparison is therefore confounded and "β = 4 hurts" must not be attributed to KL regularisation.
+
 ![Qualitative examples](docs/figures/qualitative_examples.png)
 ![Score distributions](docs/figures/score_distributions.png)
 ![Training curves](docs/figures/training_curves.png)
+
+## Remediation and exploratory follow-up
+
+Everything in this section is **new** and separate from the 180-run study; code in `src/mvtec_vae/`, outputs in `results/` and
+(git-ignored) `outputs_followup/`.
+
+* **Corrected protocol (options, defaults = original behaviour):** seeding before model init (bit-reproducible on CPU and MPS);
+  `checkpoint_selection: post_warmup` (no selection or early stop before β_eff = β); `free_bits: λ` (per-dimension floor on the
+  batch-mean KL, λ = 0 recovers the original loss exactly; raw KL is logged separately). See [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+* **Collapse diagnostics** for the 135 original VAE runs: `results/posterior_collapse_diagnostics.csv` (KL < 1 nat and active
+  latent units are *heuristics*, not proof of collapse).
+* **Exploratory follow-up** (categories carpet, tile, leather, bottle chosen *after* seeing the original results; β = 1; seeds 0–2; 36 runs):
+
+| Config | Image AUROC top-1 % | Image AUROC mean | Pixel AUROC | Runs with raw KL < 1 nat |
+|---|---|---|---|---|
+| A standard VAE, original selection | 0.747 | 0.662 | 0.724 | 2/12 |
+| B standard VAE, post-warm-up selection | 0.702 | 0.610 | 0.722 | 4/12 |
+| C free bits λ = 0.1, post-warm-up selection | 0.701 | 0.615 | 0.721 | 2/12 |
+
+  Neither change improved detection here, and free bits did not reduce collapse (e.g. carpet stays at 0.325 in every B/C run). The B-vs-A drop is
+  caused by one carpet run whose early, weakly trained checkpoint scored 0.878. Small sample, post-hoc categories: treat as negative exploratory evidence.
+  ![Follow-up AUROC](results/figures/followup_auroc_comparison.png)
+* **Threshold sensitivity** (p90/p95/p99 from calibration data only; 95th stays primary): the calibration-to-test shift, not the percentile,
+  drives high FPR (leather: normal test scores ≈ 3.5× calibration, FPR 0.84). No FPR guarantee.
+* **Carpet:** normal test images are brighter than the development images and scores track brightness/texture energy; reconstructions are flat.
+  Consistent with, but not proof of, an explanation of the below-chance AUROC. ![Carpet failure case](results/figures/carpet_failure_case.png)
 
 ### Preliminary 25-epoch pipeline (single VAE β=1 run per category) — *do not cite as the project result*
 
@@ -205,14 +242,14 @@ stopped at the 25-epoch cap, and per-category AUROC differs from the 200-epoch r
 │   ├── visualization.py    #   heatmap / outline / image helpers
 │   ├── utils.py  cli.py  __main__.py
 ├── app/streamlit_app.py    # Streamlit application
-├── configs/                # full_200ep.json, quick_25ep.json, splits/<category>_split_seed42.json (15)
-├── scripts/                # export_results.py, make_figures.py, package_kaggle.py
+├── configs/                # full_200ep.json, quick_25ep.json (original protocols), followup/{A,B,C}_*.json (new), splits/ (15)
+├── scripts/                # export_results.py, make_figures.py, package_kaggle.py; analysis: analyze_*.py, run_followup.py, check_reproducibility.py
 ├── notebooks/              # Kaggle notebook (not executed in validation)
-├── tests/                  # 47 unit/integration tests (stdlib unittest; synthetic data, no dataset needed)
+├── tests/                  # 64 unit/integration tests (stdlib unittest; synthetic data, no dataset needed)
 ├── results/                # curated CSVs: per-run metrics, by-category summaries, checkpoint inventory (SHA-256)
-├── docs/                   # PROJECT_AUDIT, REPRODUCIBILITY, RESULTS_INVENTORY, DATA_AND_CHECKPOINTS, LICENSE_DECISION, figures/
-└── legacy/                 # pre-refactor project, preserved verbatim (see legacy/README.md)
-# git-ignored, local only: data/ archive/ (dataset), outputs/ outputs_all/ runs/ (checkpoints), .venv/
+├── docs/                   # METHODOLOGY, EXPERIMENT_RESULTS, REMEDIATION_REPORT, REPORT_HANDOFF, INDEPENDENT_REVIEW, REPRODUCIBILITY, ...
+# git-ignored, local only: data/ archive/ (dataset), outputs/ outputs_all/ outputs_followup/ runs/ (checkpoints), legacy/ (stale
+# pre-refactor project, kept locally and excluded from the submission), .venv/
 ```
 
 ## Tests
@@ -223,7 +260,8 @@ MVTEC_RUN_SLOW=1 python -m unittest tests.test_artifacts_and_app -v   # + re-eva
 ```
 
 Cover: model output shapes / checkpoint key format, VAE loss closed forms, scoring, metrics (vs pairwise definition),
-preprocessing, manifests (tamper / overwrite guards), seeded bit-reproducibility, resume equivalence, early stopping,
+preprocessing, manifests (tamper / overwrite guards), seeded bit-reproducibility, resume equivalence, early stopping, free-bits loss
+(closed form, gradients, λ = 0 backward compatibility), post-warm-up selection and the early-stopping guard,
 calibrate→evaluate end-to-end, checkpoint round-trip and safe loading, run-status guards, the CLI and the Streamlit app
 (`streamlit.testing`). If the original outputs/dataset are present, they also check that all 195 original checkpoints
 load and that aggregation reproduces the stored summaries exactly.
@@ -233,13 +271,14 @@ load and that aggregation reproduces the stored summaries exactly.
 * **Weak absolute performance.** Mean image AUROC ≈ 0.77. Feature-embedding methods such as PatchCore
   (Roth et al., 2022) report ≈ 99 % mean image AUROC on MVTec AD. Pixel-space MSE with a 32-D bottleneck produces
   blurry reconstructions (e.g. tile textures are reconstructed almost flat, so the whole image scores high).
-* **Carpet is at or below chance** for all models in the full study; cause not investigated.
+* **Carpet is at or below chance** for all models in the full study. A diagnostic (see Remediation) shows its normal test images differ in brightness
+  from the development images and the score tracks brightness/texture energy; this is consistent with, not proof of, the cause.
 * **Calibrated thresholds are unreliable**: the calibration split is a random hold-out of `train/good`, which is not
   exchangeable with `test/good` in several categories (FPR > 5 % in half of the cells; leather 100 %).
   Threshold-free AUROC is unaffected.
 * **Small test sets** (e.g. toothbrush 12 normal / 30 defective images; calibration 12 images) → wide CIs.
 * **Reproducibility:** the 195 existing checkpoints used unseeded weight initialisation, so they cannot be regenerated
-  bit-for-bit (fixed in the refactored code). 54 of 180 full-study runs used all 200 epochs (not converged).
+  bit-for-bit (fixed in the refactored code and verified; the 180 originals were not retrained). 54 of 180 full-study runs used all 200 epochs (not converged).
 * **128×128 whole-image resizing** loses small defects (e.g. screws); no augmentation, no alignment for pose changes.
 * **Pixel metrics** are dominated by normal pixels (88–99.75 % of test pixels) and need substantial RAM at full
   resolution.
@@ -250,7 +289,15 @@ load and that aggregation reproduces the stored summaries exactly.
   [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md).
 
 ## AI-assistance disclosure
-*[To be completed by the authors if the course requires it. A template is in `legacy/docs/PRESENTATION.md`.]*
+Claude (an AI assistant from Anthropic, used through Claude Code) did a substantial part of the
+implementation and analysis in this repository. This covers the refactor into the `mvtec_vae`
+package, the tests, the post-hoc remediation work (training-protocol fixes, posterior-collapse
+diagnostics, free bits, the exploratory follow-up, threshold and carpet analyses, figures) and
+most of the documentation. The project topic, the research direction and the decision to
+remediate and disclose the issues were set by the author, who ran and reviewed the work.
+
+*[Author to edit: add specifically what you personally did (e.g. original experiments, design
+choices, review) and check this wording against the course's AI policy before submitting.]*
 
 ## References
 

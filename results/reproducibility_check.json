@@ -1,0 +1,17 @@
+{
+  "torch": "2.15.0",
+  "devices_tested": {
+    "cpu": {
+      "weights_bit_identical": true,
+      "max_abs_weight_diff": 0.0,
+      "history_identical": true,
+      "max_val_mse_diff": 0.0
+    },
+    "mps": {
+      "weights_bit_identical": true,
+      "max_abs_weight_diff": 0.0,
+      "history_identical": true,
+      "max_val_mse_diff": 0.0
+    }
+  }
+}

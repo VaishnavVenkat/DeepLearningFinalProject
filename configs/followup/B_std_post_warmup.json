@@ -1,0 +1,9 @@
+{
+  "name": "followup_B_std_post_warmup",
+  "description": "Targeted exploratory follow-up (NOT a confirmatory experiment; categories were chosen after seeing the original results). B. Standard VAE (beta=1), corrected seeding, post-warm-up checkpoint selection. Same architecture, splits, optimiser, lr 1e-3, batch 16, up to 200 epochs, 20-epoch KL warm-up, patience 25 as the original full study. Outputs go to outputs_followup/, never outputs_all/.",
+  "models": ["vae_1"],
+  "seeds": [0, 1, 2],
+  "training": {"epochs": 200, "batch_size": 16, "learning_rate": 0.001, "warmup_epochs": 20, "patience": 25,
+               "checkpoint_selection": "post_warmup", "free_bits": 0.0},
+  "bootstrap_replicates": 2000
+}

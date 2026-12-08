@@ -1,6 +1,6 @@
 {
   "name": "full_200ep",
-  "description": "Full study: 4 models x 3 seeds per category, up to 200 epochs (reproduces outputs_all/). Equivalent to the original config/experiment.json.",
+  "description": "Protocol of the ORIGINAL full study (180 runs stored in outputs_all/): 4 models x 3 seeds per category, up to 200 epochs, original all-epoch checkpoint selection, no free bits. The stored checkpoints used UNSEEDED weight initialisation, so re-running this config trains new, reproducible but numerically different models; it does NOT regenerate outputs_all/. Equivalent to the original config/experiment.json.",
   "models": ["ae", "vae_0.1", "vae_1", "vae_4"],
   "seeds": [0, 1, 2],
   "training": {"epochs": 200, "batch_size": 16, "learning_rate": 0.001, "warmup_epochs": 20, "patience": 25},

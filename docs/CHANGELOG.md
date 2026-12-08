@@ -32,3 +32,10 @@ from the authoritative 200-epoch results, audit / reproducibility / license / da
 ## Files you may want to delete (not done — need your approval)
 `legacy/` (after review), `~/.git`, `dist/` (stale zip, regenerable), `__pycache__/`, `.DS_Store`, `.Rhistory`
 (0 bytes; unrelated R history), `data/mvtec_ad` symlink (convenience only).
+
+## Remediation pass (after `INDEPENDENT_REVIEW.md`)
+Added: seeded-protocol verification, `post_warmup` checkpoint selection, free-bits loss, raw-KL / active-unit logging and
+`training_summary.json`; 17 tests (64 total); diagnostics, threshold-sensitivity and carpet analyses; 36-run exploratory follow-up
+in `outputs_followup/`; `docs/REMEDIATION_REPORT.md`, updated README / METHODOLOGY / EXPERIMENT_RESULTS / REPORT_HANDOFF /
+REPRODUCIBILITY. Changed: config descriptions no longer claim to regenerate the stored outputs; `legacy/` removed from git's index and
+git-ignored (files kept on disk). Original results and checkpoints untouched. No commits, nothing pushed.

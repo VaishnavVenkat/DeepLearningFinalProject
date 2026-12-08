@@ -1,0 +1,7 @@
+category,statistic,n_calibration,n_normal_test,calibration_mean,normal_test_mean,ratio_test_over_cal,auc_normal_test_vs_calibration
+leather,mean_intensity,49,32,0.28747922,0.3349479,1.1651205,0.9834183673469388
+leather,contrast_std,49,32,0.024516497,0.029443512,1.2009673,0.8558673469387754
+leather,high_freq_energy,49,32,0.02623149,0.038514633,1.4682595,1.0
+carpet,mean_intensity,56,28,0.35645798,0.37089437,1.0404996,0.8839285714285714
+carpet,contrast_std,56,28,0.08254923,0.08160661,0.9885811,0.5178571428571429
+carpet,high_freq_energy,56,28,0.1526274,0.15099414,0.98929906,0.5299744897959183

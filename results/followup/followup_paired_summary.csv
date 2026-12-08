@@ -1,0 +1,4 @@
+contrast,n_pairs,mean_d_auroc_top1,n_pairs_improved_auroc_top1,mean_d_auroc_mean,n_pairs_improved_auroc_mean,mean_d_pixel_auroc,n_pairs_improved_pixel_auroc,mean_d_active_units,n_pairs_improved_active_units,mean_d_raw_kl_nats_validation,n_pairs_improved_raw_kl_nats_validation,mean_d_validation_mse,n_pairs_improved_validation_mse
+B-A,12,-0.04475804054455738,1,-0.05146164696726493,0,-0.0022938575583096124,1,0.0,0,-0.5260544669492399,0,-0.00016264699295348255,0
+C-B,12,-0.001702956414119101,6,0.004797659456535222,4,-0.0014183118042479514,6,-0.3333333333333333,3,0.7538126254718512,10,2.0381392748874787e-05,3
+C-A,12,-0.04646099695867648,6,-0.046663987510729706,4,-0.003712169362557564,7,-0.3333333333333333,3,0.2277581585226113,8,-0.00014226560020460776,2

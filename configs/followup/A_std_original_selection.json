@@ -1,0 +1,9 @@
+{
+  "name": "followup_A_std_original_selection",
+  "description": "Targeted exploratory follow-up (NOT a confirmatory experiment; categories were chosen after seeing the original results). A. Standard VAE (beta=1), corrected seeding, ORIGINAL all-epoch checkpoint selection. Same architecture, splits, optimiser, lr 1e-3, batch 16, up to 200 epochs, 20-epoch KL warm-up, patience 25 as the original full study. Outputs go to outputs_followup/, never outputs_all/.",
+  "models": ["vae_1"],
+  "seeds": [0, 1, 2],
+  "training": {"epochs": 200, "batch_size": 16, "learning_rate": 0.001, "warmup_epochs": 20, "patience": 25,
+               "checkpoint_selection": "all_epochs", "free_bits": 0.0},
+  "bootstrap_replicates": 2000
+}

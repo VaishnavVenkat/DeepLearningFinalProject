@@ -1,6 +1,6 @@
 {
   "name": "quick_25ep",
-  "description": "Preliminary pipeline: one beta=1 VAE (seed 0) per category, up to 25 epochs (reproduces outputs/). Equivalent to the original config/simple_experiment.json.",
+  "description": "Protocol of the preliminary pipeline stored in outputs/ (do not cite): one beta=1 VAE (seed 0) per category, up to 25 epochs. The stored checkpoints used unseeded initialisation, so re-running this config does NOT regenerate outputs/. Equivalent to the original config/simple_experiment.json.",
   "models": ["vae_1"],
   "seeds": [0],
   "training": {"epochs": 25, "batch_size": 16, "learning_rate": 0.001, "warmup_epochs": 5, "patience": 8},

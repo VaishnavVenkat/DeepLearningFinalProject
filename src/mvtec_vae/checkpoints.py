@@ -27,6 +27,8 @@ class RunPaths:
     @property
     def history(self) -> Path: return self.run_dir / "history.json"
     @property
+    def summary(self) -> Path: return self.run_dir / "training_summary.json"
+    @property
     def calibration(self) -> Path: return self.run_dir / "calibration.json"
     @property
     def evaluation(self) -> Path: return self.run_dir / "evaluation"

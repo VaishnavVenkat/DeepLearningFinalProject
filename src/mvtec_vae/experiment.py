@@ -42,7 +42,13 @@ def run_status(paths: RunPaths, model: str, seed: int, config: ExperimentConfig,
                     "learning_rate": config.training.learning_rate,
                     "warmup_epochs": config.training.warmup_epochs,
                     "patience": config.training.patience}
-        mismatched = {k: (settings.get(k), v) for k, v in expected.items() if settings.get(k) != v}
+        # Fields added by the corrected protocol default to the original behaviour, so the
+        # 180 original runs (which lack them) still validate against the original configs.
+        expected |= {"checkpoint_selection": config.training.checkpoint_selection,
+                     "free_bits": config.training.free_bits}
+        defaults = {"checkpoint_selection": "all_epochs", "free_bits": 0.0}
+        mismatched = {k: (settings.get(k, defaults.get(k)), v) for k, v in expected.items()
+                      if settings.get(k, defaults.get(k)) != v}
         if mismatched or settings.get("category", "bottle") != category:
             raise ValueError(f"Run settings do not match the experiment config "
                              f"{mismatched or 'category'}: {run_dir}")
@@ -60,6 +66,14 @@ def run_status(paths: RunPaths, model: str, seed: int, config: ExperimentConfig,
     return "complete"
 
 
+def selectable_history(history: list[dict[str, Any]], settings: dict[str, Any]
+                       ) -> list[dict[str, Any]]:
+    """History rows eligible for checkpoint selection under the run's recorded protocol."""
+    if settings.get("checkpoint_selection", "all_epochs") == "post_warmup" and settings["beta"] > 0:
+        return [r for r in history if r["epoch"] >= settings["warmup_epochs"]]
+    return history
+
+
 def _verify_complete(paths: RunPaths, model: str, seed: int, config: ExperimentConfig,
                      manifest_sha256: str, calibration_count: int, test_count: int,
                      category: str) -> None:
@@ -69,7 +83,7 @@ def _verify_complete(paths: RunPaths, model: str, seed: int, config: ExperimentC
     if (checkpoint["settings"] != settings or not history
             or checkpoint.get("best_epoch") not in [r["epoch"] for r in history]
             or checkpoint.get("best_validation_mse")
-            != min(r["validation_reconstruction_mse"] for r in history)):
+            != min(r["validation_reconstruction_mse"] for r in selectable_history(history, settings))):
         raise ValueError(f"Checkpoint and settings differ: {paths.run_dir}")
     calibration = json.loads(paths.calibration.read_text())
     metrics = json.loads(paths.metrics.read_text())
@@ -198,7 +212,8 @@ def result_rows(runs_dir: str | Path, categories: Iterable[str] = CATEGORIES,
             if (models and m["model"] not in models) or (seeds and m["seed"] not in seeds):
                 continue
             history = json.loads(rp.history.read_text())
-            best = min(history, key=lambda r: r["validation_reconstruction_mse"])
+            best = min(selectable_history(history, json.loads(rp.settings.read_text())),
+                       key=lambda r: r["validation_reconstruction_mse"])
             top1 = m["image"]["top1"]
             rows.append({"category": category, "model": m["model"], "seed": m["seed"],
                          "epochs_completed": len(history), "best_epoch": best["epoch"],

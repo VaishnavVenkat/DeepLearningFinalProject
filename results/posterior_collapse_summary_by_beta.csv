@@ -1,0 +1,4 @@
+model,n_runs,n_kl_below_1_nat,n_active_units_le_3,n_both,n_selected_before_warmup_end,median_kl_nats,min_kl_nats,median_active_units,min_active_units,median_selected_epoch
+vae_0.1,45,2,7,2,0,46.14986553707638,0.01407394079225404,31.0,0,134.0
+vae_1,45,6,13,6,3,10.10255459376744,0.002074224135393034,21.0,0,135.0
+vae_4,45,12,25,10,10,5.593567848205566,0.00011500787357882861,2.0,0,99.0

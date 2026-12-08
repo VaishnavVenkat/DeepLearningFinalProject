@@ -34,6 +34,15 @@ SPLIT_SEED: int = 42
 SPLIT_FRACTIONS: tuple[float, float] = (0.6, 0.2)  # train, validation; rest = calibration
 SPLIT_NAMES: tuple[str, ...] = ("train", "validation", "calibration")
 SELECTION_RULE: str = "minimum deterministic normal-validation reconstruction MSE"
+#: Checkpoint-selection modes. ``all_epochs`` is the original protocol (any epoch may be
+#: selected, including warm-up epochs); ``post_warmup`` only considers epochs with
+#: ``beta_eff == beta`` (epoch >= warmup_epochs) and never early-stops before one exists.
+SELECTION_MODES: tuple[str, ...] = ("all_epochs", "post_warmup")
+#: Active-latent-unit heuristic: a dimension is "active" if the variance (across normal
+#: validation images) of its posterior mean exceeds this threshold (Burda et al., 2016).
+ACTIVE_UNIT_THRESHOLD: float = 0.01
+#: Raw KL (nats, summed over the 32 latent dims) below this is flagged as "low KL".
+LOW_KL_NATS: float = 1.0
 
 # --- Dataset inventory -------------------------------------------------------
 CATEGORIES: tuple[str, ...] = (
@@ -72,8 +81,16 @@ class TrainingConfig:
     learning_rate: float = 0.001
     warmup_epochs: int = 20
     patience: int = 25
+    #: ``all_epochs`` reproduces the original protocol; see ``SELECTION_MODES``.
+    checkpoint_selection: str = "all_epochs"
+    #: Free-bits lambda in nats per latent dimension; 0 disables it (original loss).
+    free_bits: float = 0.0
 
     def __post_init__(self) -> None:
+        if self.checkpoint_selection not in SELECTION_MODES:
+            raise ValueError(f"checkpoint_selection must be one of {SELECTION_MODES}")
+        if self.free_bits < 0:
+            raise ValueError("free_bits must be >= 0")
         if min(self.epochs, self.batch_size, self.warmup_epochs, self.patience) < 1:
             raise ValueError("epochs, batch_size, warmup_epochs and patience must be >= 1")
         if self.learning_rate <= 0:

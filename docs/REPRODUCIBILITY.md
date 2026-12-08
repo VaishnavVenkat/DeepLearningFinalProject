@@ -43,7 +43,9 @@ The original `train()` built the model **before** seeding, so the initial weight
   (`results/checkpoint_inventory.csv`, column `seeded_init`: false for all 195 existing checkpoints).
 
 Retraining with the fixed seeding would yield reproducible but **different** numbers from the ones in the
-README. That has not been done.
+README. The 180-run study has not been retrained. Only the 36-run exploratory follow-up (§7) used the fixed seeding.
+`configs/full_200ep.json` and `configs/quick_25ep.json` describe the original *protocols*; their descriptions no longer
+claim to regenerate `outputs_all/` / `outputs/`.
 
 ## 4. Protocols and the commands that reproduce them
 
@@ -80,10 +82,29 @@ python scripts/make_figures.py --runs-dir runs/full
 Runs are resumable (`resume.pt` per epoch); completed runs are verified and reused; a directory that holds
 anything unexpected raises instead of being overwritten.
 
+## 4b. Corrected-protocol options and the follow-up
+
+`TrainingConfig` gained `checkpoint_selection` (`all_epochs` | `post_warmup`) and `free_bits` (λ); defaults reproduce the original
+behaviour, and original `settings.json` files (without these keys) still pass `run --check`. New runs additionally write
+`training_summary.json`. Re-check on this machine (`python scripts/check_reproducibility.py`, output
+`results/reproducibility_check.json`): two identical 3-epoch carpet runs with post-warm-up selection and free bits were **bit-identical on
+CPU and on MPS** (weights and history). The tested guarantee is same seed + same device + same library versions (torch 2.15.0).
+
+```bash
+# exploratory follow-up: A/B/C x {carpet,tile,leather,bottle}; seed 0 first, then 1 2 (~1.8 min/run on an M2 Pro, MPS)
+PYTHONPATH=src python scripts/run_followup.py --seeds 0 1 2 --device mps       # writes outputs_followup/
+PYTHONPATH=src python scripts/followup_kl_dims.py && PYTHONPATH=src python scripts/analyze_followup.py
+# diagnostics of the stored runs (need outputs_all/ and the dataset)
+PYTHONPATH=src python scripts/analyze_collapse.py && PYTHONPATH=src python scripts/analyze_thresholds.py
+PYTHONPATH=src python scripts/analyze_carpet.py && PYTHONPATH=src python scripts/analyze_leather_shift.py
+```
+
+Training now preloads the (deterministic) train/validation tensors once instead of re-decoding images each epoch; this changes no values.
+
 ## 5. Verifying the shipped numbers without retraining
 
 ```bash
-python -m unittest discover -s tests -t . -v                          # 47 tests (+1 slow, see below)
+python -m unittest discover -s tests -t . -v                          # 64 tests (+1 slow, see below)
 MVTEC_RUN_SLOW=1 python -m unittest tests.test_artifacts_and_app -v   # re-evaluates a stored checkpoint, needs the dataset
 python -m mvtec_vae run --config configs/full_200ep.json --runs-dir outputs_all --check   # 180/180 'complete'
 python -m mvtec_vae run --config configs/quick_25ep.json --runs-dir outputs --check       # 15/15 'complete'
@@ -92,6 +113,12 @@ python scripts/export_results.py --tree full_200ep=outputs_all --tree quick_25ep
 
 `results/checkpoint_inventory.csv` lists the SHA-256 and size of every checkpoint so downloaded copies can be
 verified (`shasum -a 256 best.pt`).
+
+## 5b. Data separation (checked)
+
+Development statistics (training, validation selection, early stopping, KL / active-unit diagnostics) use only `train` and `validation`
+splits; thresholds (95th percentile and the 90/99th sensitivity values) use only `calibration`. Official test images and labels are used
+only to report metrics and in descriptive diagnostics that select or tune nothing. The follow-up configurations were fixed before any run.
 
 ## 6. Residual sources of non-determinism / things to keep in mind
 
